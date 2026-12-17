@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.cinevia-app/cinevia-setup",
+  "title": "Cinevia Setup",
+  "description": "Install and set up Cinevia, the home film server: check machine, install, find, pair",
+  "websiteUrl": "https://github.com/cinevia-app/cinevia-setup",
+  "repository": {
+    "url": "https://github.com/cinevia-app/cinevia-setup",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@cinevia/setup",
+      "version": "0.1.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "CINEVIA_SETUP_SSH",
+          "description": "Path to the ssh program (default: ssh from PATH)",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "CINEVIA_SETUP_URL",
+          "description": "Other source for install.sh and archives (default: latest GitHub release)",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}
