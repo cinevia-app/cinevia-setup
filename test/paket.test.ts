@@ -9,7 +9,7 @@ describe("Paket", () => {
     const p = json("package.json"), s = json("server.json");
     expect(p.version).toBe(VERSION);
     expect(s.version).toBe(VERSION);
-    expect(s.packages[0].version).toBe(VERSION);
+    expect(s.packages[0].version).toBeUndefined();   // OCI: Version nur im Image-Tag
     expect(s.packages[0].registryType).toBe("oci");
     expect(s.packages[0].identifier).toBe(`ghcr.io/cinevia-app/cinevia-setup:${VERSION}`);
     expect(s.name).toBe(p.mcpName);
