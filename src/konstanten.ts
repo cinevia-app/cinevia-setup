@@ -20,4 +20,4 @@ export const ISSUES = "https://github.com/cinevia-app/cinevia/issues";
 export const APP_STORE = "https://apps.apple.com/app/cinevia/id0000000000";
 export const PORT = 8443;
 export const BONJOUR = ["cinevia", "filmhort"] as const;
-export const VERSION = "0.1.0";
+export const VERSION = "1.0.0";

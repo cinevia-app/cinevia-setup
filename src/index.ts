@@ -10,7 +10,8 @@ if (arg === "--version" || arg === "-v") {
   console.log(`cinevia-setup ${VERSION}: lokaler MCP-Server (stdio) fuer Installation und Ersteinrichtung von Cinevia.
 Local MCP server (stdio) to install and set up Cinevia.
 
-  claude mcp add cinevia-setup -- npx -y @cinevia/setup
+  claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup
+  claude mcp add cinevia-setup -- npx -y github:cinevia-app/cinevia-setup
 
 Werkzeuge / tools: erklaeren, rechner_pruefen, installieren, server_finden, koppeln_helfen, status, naechste_schritte
 Keine Telemetrie. Spricht nur per ssh mit dem genannten Rechner und per Bonjour im lokalen Netz.`);

@@ -8,24 +8,38 @@
     "url": "https://github.com/cinevia-app/cinevia-setup",
     "source": "github"
   },
-  "version": "0.1.0",
+  "version": "1.0.0",
   "packages": [
     {
-      "registryType": "npm",
-      "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "@cinevia/setup",
-      "version": "0.1.0",
-      "runtimeHint": "npx",
+      "registryType": "oci",
+      "identifier": "ghcr.io/cinevia-app/cinevia-setup:1.0.0",
+      "version": "1.0.0",
+      "runtimeHint": "docker",
       "transport": {
         "type": "stdio"
       },
-      "environmentVariables": [
+      "runtimeArguments": [
         {
-          "name": "CINEVIA_SETUP_SSH",
-          "description": "Path to the ssh program (default: ssh from PATH)",
-          "isRequired": false,
-          "isSecret": false
+          "type": "named",
+          "name": "--network",
+          "value": "host",
+          "description": "Bonjour/mDNS on the local network (server_finden); optional, ssh works without it"
         },
+        {
+          "type": "named",
+          "name": "-v",
+          "value": "{ssh_ordner}:/home/node/.ssh:ro",
+          "description": "Your SSH keys and ~/.ssh/config (read only), to reach the machine that will run Cinevia",
+          "variables": {
+            "ssh_ordner": {
+              "description": "Your .ssh folder, e.g. /home/you/.ssh or /Users/you/.ssh",
+              "isRequired": true,
+              "format": "filepath"
+            }
+          }
+        }
+      ],
+      "environmentVariables": [
         {
           "name": "CINEVIA_SETUP_URL",
           "description": "Other source for install.sh and archives (default: latest GitHub release)",

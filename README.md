@@ -10,18 +10,23 @@ Der Cinevia-Server bringt selbst einen MCP mit - aber erst, wenn er installiert 
 
 ## Einbinden
 
-Claude Code:
+Am einfachsten mit Docker (Image `ghcr.io/cinevia-app/cinevia-setup`, amd64 und arm64). Claude Code:
 
 ```sh
-claude mcp add cinevia-setup -- npx -y @cinevia/setup
+claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.0.0
 ```
 
-Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) und andere:
+Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) und andere (Pfad zu deinem `.ssh`-Ordner
+ausgeschrieben, `~` wird dort nicht ersetzt):
 
 ```json
 {
   "mcpServers": {
-    "cinevia-setup": { "command": "npx", "args": ["-y", "@cinevia/setup"] }
+    "cinevia-setup": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro",
+               "ghcr.io/cinevia-app/cinevia-setup:1.0.0"]
+    }
   }
 }
 ```
@@ -30,12 +35,15 @@ Codex (`~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.cinevia-setup]
-command = "npx"
-args = ["-y", "@cinevia/setup"]
+command = "docker"
+args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.0.0"]
 ```
 
-Ohne npm-Paket direkt aus GitHub: `npx -y github:cinevia-app/cinevia-setup`. Braucht Node.js ab 20 und `ssh`
-(macOS und Linux haben es; Windows: OpenSSH-Client unter "Optionale Features").
+`-i` haelt stdin offen (stdio), `-v ~/.ssh:...:ro` gibt deine SSH-Schluessel nur lesend in den Container,
+`--network host` braucht nur die Suche per Bonjour (`server_finden`).
+
+Ohne Docker, mit Node.js ab 20 und `ssh` (macOS und Linux haben es; Windows: OpenSSH-Client unter "Optionale
+Features"): `npx -y github:cinevia-app/cinevia-setup` statt `docker run ...`.
 
 Dann einfach fragen: *"Was ist Cinevia und wie richte ich es auf meinem Raspberry Pi ein?"*
 

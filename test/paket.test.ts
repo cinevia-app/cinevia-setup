@@ -10,7 +10,8 @@ describe("Paket", () => {
     expect(p.version).toBe(VERSION);
     expect(s.version).toBe(VERSION);
     expect(s.packages[0].version).toBe(VERSION);
-    expect(s.packages[0].identifier).toBe(p.name);
+    expect(s.packages[0].registryType).toBe("oci");
+    expect(s.packages[0].identifier).toBe(`ghcr.io/cinevia-app/cinevia-setup:${VERSION}`);
     expect(s.name).toBe(p.mcpName);
     expect(s.description.length).toBeLessThanOrEqual(100);
     expect(p.license).toBe("Apache-2.0");

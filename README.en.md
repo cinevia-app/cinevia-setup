@@ -10,18 +10,23 @@ The Cinevia server ships its own MCP - but only once it is installed. This one c
 
 ## Add it
 
-Claude Code:
+Easiest with Docker (image `ghcr.io/cinevia-app/cinevia-setup`, amd64 and arm64). Claude Code:
 
 ```sh
-claude mcp add cinevia-setup -- npx -y @cinevia/setup
+claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.0.0
 ```
 
-Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) and others:
+Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) and others (write out the path to your
+`.ssh` folder, `~` is not expanded there):
 
 ```json
 {
   "mcpServers": {
-    "cinevia-setup": { "command": "npx", "args": ["-y", "@cinevia/setup"] }
+    "cinevia-setup": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro",
+               "ghcr.io/cinevia-app/cinevia-setup:1.0.0"]
+    }
   }
 }
 ```
@@ -30,12 +35,15 @@ Codex (`~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.cinevia-setup]
-command = "npx"
-args = ["-y", "@cinevia/setup"]
+command = "docker"
+args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.0.0"]
 ```
 
-Straight from GitHub without the npm package: `npx -y github:cinevia-app/cinevia-setup`. Needs Node.js 20 or later
-and `ssh` (built into macOS and Linux; Windows: OpenSSH client under "Optional features").
+`-i` keeps stdin open (stdio), `-v ~/.ssh:...:ro` shares your SSH keys read-only, `--network host` is only needed
+for the Bonjour search (`server_finden`).
+
+Without Docker, with Node.js 20 or later and `ssh` (built into macOS and Linux; Windows: OpenSSH client under
+"Optional features"): `npx -y github:cinevia-app/cinevia-setup` instead of `docker run ...`.
 
 Then just ask: *"What is Cinevia and how do I set it up on my Raspberry Pi?"* Answers come in English with
 `sprache: "en"`; assistants usually pick that up from your question.
