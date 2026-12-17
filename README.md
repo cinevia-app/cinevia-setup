@@ -13,6 +13,7 @@ asking before every step.
 [![CI](https://github.com/cinevia-app/cinevia-setup/actions/workflows/ci.yml/badge.svg)](https://github.com/cinevia-app/cinevia-setup/actions/workflows/ci.yml)
 [![Platforms: macOS, Linux, Windows, Docker](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows%20%C2%B7%20Docker-555)](#add-it)
 [![MCP server: stdio](https://img.shields.io/badge/MCP-stdio%20server-7d3cc8)](server.json)
+[![Glama MCP server](https://glama.ai/mcp/servers/cinevia-app/cinevia-setup/badges/score.svg)](https://glama.ai/mcp/servers/cinevia-app/cinevia-setup)
 
 [Website](https://cinevia-app.github.io) ·
 [Cinevia server](https://github.com/cinevia-app/cinevia) ·
