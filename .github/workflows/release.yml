@@ -66,9 +66,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: false
           body: |
-            Container image: `ghcr.io/${{ github.repository_owner }}/cinevia-setup:${{ github.ref_name }}` (linux/amd64, linux/arm64).
-            See README.en.md / README.md.
+            Container image: `ghcr.io/${{ github.repository_owner }}/cinevia-setup:${{ steps.v.outputs.version }}` (linux/amd64, linux/arm64).
+            See [README.md](https://github.com/${{ github.repository }}#readme) (English) and [README.de.md](https://github.com/${{ github.repository }}/blob/main/README.de.md) (Deutsch).
