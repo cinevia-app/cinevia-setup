@@ -23,7 +23,7 @@ RUN apk add --no-cache openssh-client
 WORKDIR /app
 COPY --from=bau /app/node_modules ./node_modules
 COPY --from=bau /app/dist ./dist
-COPY package.json LICENSE NOTICE README.md README.en.md ./
+COPY package.json LICENSE NOTICE README.md README.de.md ./
 ENV NODE_ENV=production
 USER node
 ENTRYPOINT ["node", "/app/dist/index.js"]
