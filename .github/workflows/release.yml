@@ -1,5 +1,5 @@
-# Release: Container-Image ghcr.io/<org>/cinevia-setup (linux/amd64, linux/arm64) mit dem Label fuer die
-# MCP Registry, dazu ein GitHub-Release mit den Notes aus dem Tag. Ausloeser: Tag v* (z. B. v1.0.0).
+# Release: container image ghcr.io/<org>/cinevia-setup (linux/amd64, linux/arm64) with the label for the
+# MCP Registry, plus a GitHub release. Trigger: tag v* (e.g. v1.1.0).
 name: Release
 
 on:
@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Version im Tag = package.json
+      - name: Tag version = package.json
         run: |
           v=$(node -p 'require("./package.json").version')
           [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME, package.json $v"; exit 1; }
@@ -50,14 +50,14 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-      - name: Image startet und nennt seine Werkzeuge
+      - name: Image starts and lists its tools
         run: |
           printf '%s\n' \
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
             '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-            | timeout 30 docker run -i --rm "$IMAGE:${GITHUB_REF_NAME#v}" | tee ausgabe.jsonl
-          grep -q '"installieren"' ausgabe.jsonl
+            | timeout 30 docker run -i --rm "$IMAGE:${GITHUB_REF_NAME#v}" | tee output.jsonl
+          grep -q '"install"' output.jsonl
           docker image inspect "$IMAGE:${GITHUB_REF_NAME#v}" --format '{{ index .Config.Labels "io.modelcontextprotocol.server.name" }}' | grep -qx io.github.cinevia-app/cinevia-setup
 
   release:

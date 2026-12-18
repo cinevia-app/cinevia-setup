@@ -3,73 +3,84 @@ import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
-import { EingabeFehler, SystemSsh, befehlFuerNutzer, erklaereFehler, kuerzen, pruefeZiel, sq, sudoBrauchtPasswort } from "../src/ssh.js";
+import { tr } from "../src/i18n.js";
+import { InputError, SystemSsh, commandForUser, explainError, notInstalled, sq, sudoNeedsPassword, truncate, validateTarget } from "../src/ssh.js";
 
-describe("pruefeZiel", () => {
-  it("nimmt Namen, Adressen und Aliase", () => {
-    for (const h of ["cinevia-pi", "raspberrypi.local", "192.168.1.20", "fe80::1%en0", "::1", "my_host"]) expect(pruefeZiel({ host: h }).host).toBe(h);
-    expect(pruefeZiel({ host: "pi", user: "user1" }).user).toBe("user1");
-    expect(pruefeZiel({ host: "pi", user: "" }).user).toBeUndefined();
+describe("validateTarget", () => {
+  it("accepts names, addresses and aliases", () => {
+    for (const h of ["cinevia-pi", "raspberrypi.local", "192.168.1.20", "fe80::1%en0", "::1", "my_host"]) expect(validateTarget({ host: h }).host).toBe(h);
+    expect(validateTarget({ host: "pi", user: "user1" }).user).toBe("user1");
+    expect(validateTarget({ host: "pi", user: "" }).user).toBeUndefined();
   });
-  it("lehnt Optionen und Shell-Zeichen ab", () => {
-    for (const h of ["-oProxyCommand=touch /tmp/x", "pi;rm -rf /", "pi host", "", "a$(id)"]) expect(() => pruefeZiel({ host: h })).toThrow(EingabeFehler);
-    for (const u of ["-l", "a b", "x;y", "root@pi"]) expect(() => pruefeZiel({ host: "pi", user: u })).toThrow(EingabeFehler);
+  it("refuses options and shell characters", () => {
+    for (const h of ["-oProxyCommand=touch /tmp/x", "pi;rm -rf /", "pi host", "", "a$(id)"]) expect(() => validateTarget({ host: h })).toThrow(InputError);
+    for (const u of ["-l", "a b", "x;y", "root@pi"]) expect(() => validateTarget({ host: "pi", user: u })).toThrow(InputError);
+  });
+  it("error text in both languages", () => {
+    try { validateTarget({ host: "-x" }); } catch (e) {
+      expect((e as InputError).message).toMatch(/^Invalid host/);
+      expect((e as InputError).localized("de")).toBe(tr("de", "error.badHost", { host: '"-x"' }));
+    }
   });
 });
 
 describe("sq", () => {
-  it("quotet fuer die POSIX-Shell", () => {
-    const s = `/srv/Filme von Anna's "Platte" $(id) \`x\``;
+  it("quotes for the POSIX shell", () => {
+    const s = `/srv/Films of Anna's "disk" $(id) \`x\``;
     expect(execFileSync("/bin/sh", ["-c", `printf '%s' ${sq(s)}`]).toString()).toBe(s);
   });
 });
 
 describe("SystemSsh", () => {
-  it("ruft ssh mit BatchMode, ohne Passwortabfrage und mit -- vor dem Ziel", async () => {
+  it("calls ssh with BatchMode, no password prompt and -- before the target", async () => {
     const d = mkdtempSync(join(tmpdir(), "cinevia-setup-"));
     const prog = join(d, "ssh");
-    writeFileSync(prog, `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a"; done\necho fehler >&2\nexit 3\n`);
+    writeFileSync(prog, `#!/bin/sh\nfor a in "$@"; do printf '%s\\n' "$a"; done\necho failure >&2\nexit 3\n`);
     chmodSync(prog, 0o755);
-    const a = await new SystemSsh(prog).ausfuehren({ host: "cinevia-pi", user: "user1" }, "uname -m");
+    const a = await new SystemSsh(prog).run({ host: "cinevia-pi", user: "user1" }, "uname -m");
     expect(a.code).toBe(3);
-    expect(a.stderr.trim()).toBe("fehler");
+    expect(a.stderr.trim()).toBe("failure");
     const args = a.stdout.trim().split("\n");
     expect(args).toContain("BatchMode=yes");
     expect(args.slice(-3)).toEqual(["--", "user1@cinevia-pi", "uname -m"]);
   });
-  it("meldet fehlendes ssh verstaendlich", async () => {
-    const a = await new SystemSsh("/nicht/da/ssh").ausfuehren({ host: "cinevia-pi" }, "true");
+  it("explains a missing ssh", async () => {
+    const a = await new SystemSsh("/does/not/exist/ssh").run({ host: "cinevia-pi" }, "true");
     expect(a.code).toBe(127);
-    expect(erklaereFehler(a)).toMatch(/ssh ist auf diesem Rechner nicht installiert/);
+    expect(explainError(a, "en")).toMatch(/ssh is not installed on this computer/);
   });
-  it("haelt das Zeitlimit ein", async () => {
+  it("keeps the time limit", async () => {
     const d = mkdtempSync(join(tmpdir(), "cinevia-setup-"));
     const prog = join(d, "ssh");
     writeFileSync(prog, "#!/bin/sh\nexec sleep 5\n");
     chmodSync(prog, 0o755);
-    const a = await new SystemSsh(prog).ausfuehren({ host: "cinevia-pi" }, "true", { zeitlimitMs: 200 });
+    const a = await new SystemSsh(prog).run({ host: "cinevia-pi" }, "true", { timeoutMs: 200 });
     expect(a.code).not.toBe(0);
-    expect(a.stderr).toMatch(/Zeitlimit/);
+    expect(explainError(a, "en")).toMatch(/does not answer/);
   });
 });
 
-describe("Fehlertexte", () => {
-  it("erkennt die ueblichen ssh- und sudo-Fehler", () => {
-    const f = (stderr: string) => erklaereFehler({ code: 255, stdout: "", stderr });
+describe("error texts", () => {
+  it("recognises the usual ssh and sudo errors", () => {
+    const f = (stderr: string) => explainError({ code: 255, stdout: "", stderr }, "en");
     expect(f("user1@cinevia-pi: Permission denied (publickey).")).toMatch(/ssh-copy-id/);
-    expect(f("ssh: Could not resolve hostname x: nodename nor servname provided")).toMatch(/Rechnername nicht gefunden/);
+    expect(f("ssh: Could not resolve hostname x: nodename nor servname provided")).toMatch(/Host name not found/);
     expect(f("ssh: connect to host x port 22: Connection refused")).toMatch(/raspi-config/);
-    expect(f("sudo: a password is required")).toMatch(/Passwort/);
-    expect(sudoBrauchtPasswort({ code: 1, stdout: "", stderr: "sudo: a password is required\n" })).toBe(true);
-    expect(f("irgendwas")).toBeUndefined();
+    expect(f("sudo: a password is required")).toMatch(/password/);
+    expect(sudoNeedsPassword({ code: 1, stdout: "", stderr: "sudo: a password is required\n" })).toBe(true);
+    expect(f("something else")).toBeUndefined();
   });
-  it("befehlFuerNutzer nutzt ssh -t und quotet", () => {
-    expect(befehlFuerNutzer({ host: "pi", user: "u" }, "echo 'a'")).toBe(`ssh -t u@pi 'echo '\\''a'\\'''`);
+  it("not installed", () => {
+    expect(notInstalled({ code: 127, stdout: "", stderr: "bash: line 1: cinevia-server: command not found" })).toBe(true);
+    expect(notInstalled({ code: 1, stdout: "", stderr: "cinevia-server: permission denied" })).toBe(false);
   });
-  it("kuerzt lange Ausgaben", () => {
+  it("commandForUser uses ssh -t and quotes", () => {
+    expect(commandForUser({ host: "pi", user: "u" }, "echo 'a'")).toBe(`ssh -t u@pi 'echo '\\''a'\\'''`);
+  });
+  it("shortens long output", () => {
     const s = Array.from({ length: 100 }, (_, i) => `z${i}`).join("\n");
-    const k = kuerzen(s, 10).split("\n");
-    expect(k[0]).toMatch(/90 Zeilen gekuerzt/);
+    const k = truncate(s, 10).split("\n");
+    expect(k[0]).toMatch(/90 lines cut/);
     expect(k.at(-1)).toBe("z99");
   });
 });

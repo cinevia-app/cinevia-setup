@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://cinevia-app.github.io"><img src="docs/bilder/logo.png" width="112" height="112" alt="Cinevia logo"></a>
+<a href="https://cinevia-app.github.io"><img src="docs/images/logo.png" width="112" height="112" alt="Cinevia logo"></a>
 
 # cinevia-setup
 
@@ -21,7 +21,7 @@ asking before every step.
 [Support](https://juergenkoller.software/en/cinevia/support/) ·
 [Deutsch](README.de.md)
 
-<img src="docs/bilder/social-preview.png" width="720" alt="cinevia-setup: add it to Claude Code, then ask your assistant to install Cinevia">
+<img src="docs/images/social-preview.png" width="720" alt="cinevia-setup: add it to Claude Code, then ask your assistant to install Cinevia">
 
 </div>
 
@@ -36,7 +36,7 @@ The Cinevia server ships its own MCP - but only once it is installed. This one c
 Easiest with Docker (image `ghcr.io/cinevia-app/cinevia-setup`, amd64 and arm64). Claude Code:
 
 ```sh
-claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.0.0
+claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.1.0
 ```
 
 Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) and others (write out the path to your
@@ -48,7 +48,7 @@ Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) and 
     "cinevia-setup": {
       "command": "docker",
       "args": ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro",
-               "ghcr.io/cinevia-app/cinevia-setup:1.0.0"]
+               "ghcr.io/cinevia-app/cinevia-setup:1.1.0"]
     }
   }
 }
@@ -59,43 +59,48 @@ Codex (`~/.codex/config.toml`):
 ```toml
 [mcp_servers.cinevia-setup]
 command = "docker"
-args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.0.0"]
+args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.1.0"]
 ```
 
 `-i` keeps stdin open (stdio), `-v ~/.ssh:...:ro` shares your SSH keys read-only, `--network host` is only needed
-for the Bonjour search (`server_finden`).
+for the Bonjour search (`find_servers`).
 
 Without Docker, with Node.js 20 or later and `ssh` (built into macOS and Linux; Windows: OpenSSH client under
 "Optional features"): `npx -y github:cinevia-app/cinevia-setup` instead of `docker run ...`.
 
-Then just ask: *"What is Cinevia and how do I set it up on my Raspberry Pi?"* Answers come in English with
-`sprache: "en"`; assistants usually pick that up from your question.
+Then just ask: *"What is Cinevia and how do I set it up on my Raspberry Pi?"* Answers come in English, or in German
+with `language: "de"`; assistants usually pick that up from your question.
 
 ## Tools
 
-The tool names are German (they match the Cinevia server); descriptions are bilingual.
-
 | Tool | What it does | changes anything? |
 |---|---|---|
-| `erklaeren` (explain) | What Cinevia is, what you need (machine on the home network, films as files, app), steps, privacy | no |
-| `rechner_pruefen` (check machine) | via SSH: OS, architecture (64-bit?), memory, disk, systemd, old Cinevia/Filmhort install, port 8443; recommends a method | no |
-| `installieren` (install) | official methods from the [installation guide](https://github.com/cinevia-app/cinevia/blob/main/docs/installation.en.md): `skript` (install.sh), `deb`, `docker` | only with `bestaetigt=true` and `trockenlauf=false` |
-| `server_finden` (find servers) | Bonjour/mDNS: `_cinevia._tcp` and `_filmhort._tcp` on the local network | no |
-| `koppeln_helfen` (pairing help) | `sudo cinevia-server kopplung` (code for the app), `web-link` (one-time browser link), `bestaetigen` (approve) | `bestaetigen` approves a device |
-| `status` | evaluates `cinevia-server diagnose --json`, problems first, with the next step | no |
-| `naechste_schritte` (next steps) | get the app, check folders, connect the server MCP (snippets for Claude, Codex and others) | no |
+| `explain` | What Cinevia is, what you need (machine on the home network, films as files, app), steps, privacy | no |
+| `check_machine(host, user)` | via SSH: OS, architecture (64-bit?), memory, disk, systemd, an existing installation (also under its former name), port 8443; recommends a method | no |
+| `install(host, user, film_folder, method)` | official methods from the [installation guide](https://github.com/cinevia-app/cinevia/blob/main/docs/installation.md): `script` (install.sh), `deb`, `docker` | only with `confirmed=true` and `dry_run=false` |
+| `find_servers` | Bonjour/mDNS: Cinevia servers on the local network, also older versions | no |
+| `pair_device(host, action)` | `sudo cinevia-server pairing` (code for the app), `web-link` (one-time browser link), `confirm` | `confirm` approves a device |
+| `status(host)` | evaluates `cinevia-server diagnose --json` and the health endpoint of the server API, problems first, with the next step | no |
+| `next_steps` | get the app, check folders, connect the server MCP (snippets for Claude, Codex and others) | no |
+
+Every tool takes `language` (`en` default, `de`).
+
+**Older versions.** Servers of version 1.0 have a German command line and API v1; the tools recognise that on the
+machine and use the old names. Clients of cinevia-setup 1.0 may still call the former German tool names: they are
+accepted as hidden aliases (not listed) and answer in German as before. All of this lives in
+[`src/legacy-v1`](src/legacy-v1) and goes away with version 2.0.
 
 ## Environment variables
 
 | Variable | Purpose |
 |---|---|
 | `CINEVIA_SETUP_SSH` | another ssh program (default: `ssh` from PATH) |
-| `CINEVIA_SETUP_URL` | another source for install.sh and archives (default: latest release on GitHub), `art=skript` only |
+| `CINEVIA_SETUP_URL` | another source for install.sh and archives (default: latest release on GitHub), `method=script` only |
 
 ## Safety
 
 - **Every action is confirmed.** Each result ends with a note telling the assistant to ask before the next step.
-  Without `bestaetigt=true`, `installieren` only shows the command; the default is a dry run (`install.sh --probe`,
+  Without `confirmed=true`, `install` only shows the command; the default is a dry run (install.sh dry run,
   `apt-get --simulate`, `docker compose config`).
 - **Never passwords.** SSH runs with `BatchMode=yes` and your own keys (`~/.ssh`); without a key you get an error with
   instructions (`ssh-copy-id`). `sudo` only runs without a password prompt (`sudo -n`); if it needs one, the tool shows
@@ -109,18 +114,19 @@ The tool names are German (they match the Cinevia server); descriptions are bili
 
 ```sh
 npm install
-npm test          # Vitest, ssh and Bonjour faked
-npm run build     # dist/
+npm test                # Vitest, ssh and Bonjour faked
+npm run language-check  # code and docs are English
+npm run build           # dist/
 npx @modelcontextprotocol/inspector node dist/index.js
 ```
 
-Layout: `src/server.ts` (tool registration), `src/werkzeuge/*.ts` (one per tool), `src/ssh.ts` (system ssh,
-validation, error texts). For agents: [AGENTS.md](AGENTS.md).
+Layout: `src/server.ts` (tool registration), `src/tools/*.ts` (one per tool), `src/ssh.ts` (system ssh,
+validation, error texts), `src/locales` (texts: `en.ts` source, `de.ts` translation), `src/server-cli.ts` (names on
+the Cinevia server), `src/legacy-v1` (compatibility with version 1.0). For agents: [AGENTS.md](AGENTS.md).
 
 ## Contributing
 
-Issues and pull requests are welcome: please read the
-[contributing guide](https://github.com/cinevia-app/.github/blob/main/CONTRIBUTING.md) and the
+Issues and pull requests are welcome: please read [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [security policy](https://github.com/cinevia-app/.github/blob/main/SECURITY.md) first. Questions about Cinevia
 itself go to the [Discussions](https://github.com/cinevia-app/cinevia/discussions).
 
@@ -130,8 +136,4 @@ Apache-2.0, see [LICENSE](LICENSE).
 
 ---
 
-## Deutsch
-
-Ein kleiner lokaler MCP-Server, mit dem dein KI-Assistent Cinevia erklärt, deinen Rechner prüft, den Server
-installiert und deine Geräte koppelt, mit Rückfrage vor jedem Schritt. Vollständige Anleitung auf Deutsch:
-[README.de.md](README.de.md).
+German / Deutsch: [README.de.md](README.de.md).

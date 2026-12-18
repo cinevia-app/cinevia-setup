@@ -1,4 +1,4 @@
-# Pruefen bei jedem Push und Pull Request: Typen, Bau, Tests, Start des Servers (stdio).
+# Runs on every push and pull request: types, build, tests, language check, server start (stdio).
 name: CI
 
 on:
@@ -27,14 +27,15 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
-      - name: Server startet und nennt seine Werkzeuge
+      - run: npm run language-check
+      - name: Server starts and lists its tools
         shell: bash
         run: |
           printf '%s\n' \
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
             '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-            | perl -e 'alarm 10; exec @ARGV' node dist/index.js | tee ausgabe.jsonl   # timeout fehlt auf macOS
-          grep -q '"installieren"' ausgabe.jsonl
-      - name: Paketinhalt
+            | perl -e 'alarm 10; exec @ARGV' node dist/index.js | tee output.jsonl   # macOS has no timeout
+          grep -q '"install"' output.jsonl
+      - name: Package contents
         run: npm pack --dry-run

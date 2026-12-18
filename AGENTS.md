@@ -1,37 +1,43 @@
 # AGENTS.md - cinevia-setup
 
-Hinweise fuer KI-Agenten, die an diesem Repo arbeiten (und fuer Assistenten, die den Server nutzen).
+Notes for AI agents working on this repository (and for assistants that use the server).
 
-## Was das ist
-Lokaler MCP-Server (stdio, Node/TypeScript, `@modelcontextprotocol/sdk`) fuer Installation und Ersteinrichtung von
-Cinevia. Der eigentliche Server liegt in https://github.com/cinevia-app/cinevia; dessen `docs/installation.md` ist die
-Quelle fuer alle Installationswege. Aendert sich dort etwas (Optionen von install.sh, Ausgabe von `cinevia-server
-kopplung`, Felder von `diagnose --json`), hier nachziehen: `src/werkzeuge/installieren.ts`, `koppeln.ts`, `status.ts`
-und die Beispiele in `test/`.
+## What this is
+Local MCP server (stdio, Node/TypeScript, `@modelcontextprotocol/sdk`) to install and set up Cinevia. The Cinevia
+server lives in https://github.com/cinevia-app/cinevia; its `docs/installation.md` is the source for all install
+methods. When something changes there (install.sh options, output of `cinevia-server pairing`, fields of
+`diagnose --json`, API paths), update `src/server-cli.ts` (current names) and the examples in `test/`. Names of
+server 1.0 stay in `src/legacy-v1`.
 
-## Befehle
+## Commands
 ```sh
 npm install
-npm run typecheck   # src und test
-npm test            # Vitest, ohne Netz und ohne echten Rechner
-npm run build       # dist/, Einstieg dist/index.js
+npm run typecheck       # src and test
+npm test                # Vitest, no network, no real machine
+npm run language-check  # English only, see below
+npm run build           # dist/, entry dist/index.js
 ```
 
-## Regeln
-- **Nie Passwoerter** erfragen, entgegennehmen oder speichern. ssh mit `BatchMode=yes`, sudo nur als `sudo -n`; braucht
-  sudo ein Passwort, gibt das Werkzeug den Befehl fuer das Terminal des Nutzers aus.
-- **Jedes Ergebnis endet mit `rueckfrage(...)`** (src/sprache.ts). Neue Werkzeuge ebenso; der Test in
-  `test/server.test.ts` prueft das fuer alle.
-- **Veraendernde Schritte nur mit `bestaetigt=true`**, Standard ist Trockenlauf. Befehle vor der Ausfuehrung im
-  Ergebnis zeigen.
-- **Eingaben pruefen**, bevor sie in eine Shell-Zeile gehen: `pruefeZiel`, `pruefeOrdner`, `sq()` zum Quoten.
-- **Keine Telemetrie**, keine Netzverbindungen ausser ssh zum genannten Rechner und mDNS im lokalen Netz.
-- Texte deutsch und englisch (`t(sprache, de, en)`), Werkzeugbeschreibungen mit `zweisprachig()`.
-- Tests mit Attrappen (`test/attrappe.ts`), nie gegen echte Rechner in `npm test`.
-- Versionsnummer an drei Stellen gleich halten: `package.json`, `server.json` (zweimal), `src/konstanten.ts`.
-- Nichts veroeffentlichen (`npm publish`, Registry) ohne Auftrag des Owners.
+## Rules
+- **All code, identifiers, comments, docs and commit messages are English.** German is allowed only in the German
+  translation (`src/locales/de.ts`, `README.de.md`, `*.de.md`) and in the wire-compat module `src/legacy-v1` (with its
+  tests in `test/legacy-v1`). `npm run language-check` (also in CI) enforces this; allowed files are listed in
+  `scripts/language-check/allow.txt`.
+- **Never passwords**: never ask for, accept or store them. ssh with `BatchMode=yes`, sudo only as `sudo -n`; if sudo
+  needs a password, the tool prints the command for the user's own terminal.
+- **Every result ends with `confirmFirst(...)`** (src/i18n.ts). New tools too; `test/server.test.ts` checks it for all.
+- **Changing steps only with `confirmed=true`**, the default is a dry run. Show commands in the result before running.
+- **Validate input** before it goes into a shell line: `validateTarget`, `validateFolder`, `sq()` for quoting.
+- **No telemetry**, no network connections except ssh to the named machine and mDNS on the local network.
+- Texts for users: key in `src/locales/en.ts` (source) and the same key in `src/locales/de.ts`; `tr(language, key, vars)`.
+  Tool names, arguments and descriptions are English.
+- Compatibility with server 1.0 and with clients of cinevia-setup 1.0 (hidden German tool aliases) only in
+  `src/legacy-v1`, marked "wire-compat ..., remove after 2.0.0".
+- Tests with fakes (`test/fakes.ts`), never against real machines in `npm test`.
+- Keep the version number the same in three places: `package.json`, `server.json` (twice), `src/constants.ts`.
+- Do not publish anything (`npm publish`, registry) without the owner's go-ahead.
 
-## Fuer Assistenten, die den Server nutzen
-Reihenfolge: `erklaeren` -> `rechner_pruefen` -> `installieren` (Plan zeigen, Zustimmung, Trockenlauf, Zustimmung,
-echt) -> Browser-Einrichtung durch den Nutzer -> `server_finden` -> `koppeln_helfen` -> `status` ->
-`naechste_schritte`. Geraete nur freigeben (`aktion=bestaetigen`), wenn der Nutzer sie kennt.
+## For assistants using the server
+Order: `explain` -> `check_machine` -> `install` (show plan, approval, dry run, approval, real) -> browser setup by
+the user -> `find_servers` -> `pair_device` -> `status` -> `next_steps`. Approve devices (`action=approve`) only if the
+user knows them. Pass `language=de` for German answers.

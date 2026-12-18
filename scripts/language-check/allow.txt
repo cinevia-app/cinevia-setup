@@ -1,0 +1,17 @@
+# Files where German is allowed (glob patterns, relative to the repository root).
+#
+# wire-compat for server 1.0 / app build 18 and cinevia-setup 1.0 clients (LegacyV1), remove after 2.0.0
+src/legacy-v1/**
+test/legacy-v1/**
+# German translation for end users
+src/locales/de.ts
+README.de.md
+**/*.de.md
+# Internal working files, never exported to the public repository
+SITZUNGEN.md
+# names the internal session log above (merge=union)
+.gitattributes
+STAND.md
+AUFTRAG-*.md
+# The word lists of this check
+scripts/language-check/**

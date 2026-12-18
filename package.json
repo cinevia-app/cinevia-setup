@@ -1,7 +1,7 @@
 {
   "name": "@cinevia/setup",
-  "version": "1.0.0",
-  "description": "Lokaler MCP-Server fuer Installation und Ersteinrichtung von Cinevia / Local MCP server to install and set up Cinevia",
+  "version": "1.1.0",
+  "description": "Local MCP server to install and set up Cinevia, the home film server",
   "license": "Apache-2.0",
   "type": "module",
   "mcpName": "io.github.cinevia-app/cinevia-setup",
@@ -36,7 +36,8 @@
     "prepare": "npm run build",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.test.json",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "language-check": "node scripts/language-check.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

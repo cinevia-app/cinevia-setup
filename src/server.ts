@@ -1,130 +1,133 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { z } from "zod";
-import { type Ausfuehrer, EingabeFehler, SystemSsh } from "./ssh.js";
-import { type Suche, BonjourSuche, serverFinden } from "./werkzeuge/finden.js";
-import { erklaeren } from "./werkzeuge/erklaeren.js";
-import { rechnerPruefen } from "./werkzeuge/rechner.js";
-import { installieren } from "./werkzeuge/installieren.js";
-import { koppelnHelfen } from "./werkzeuge/koppeln.js";
-import { status } from "./werkzeuge/status.js";
-import { naechsteSchritte } from "./werkzeuge/schritte.js";
-import { zweisprachig } from "./sprache.js";
-import { VERSION } from "./konstanten.js";
+import { type Runner, InputError, SystemSsh } from "./ssh.js";
+import { type Browser, BonjourBrowser, findServers } from "./tools/find-servers.js";
+import { TOPICS, explain } from "./tools/explain.js";
+import { checkMachine } from "./tools/check-machine.js";
+import { METHODS, install } from "./tools/install.js";
+import { PAIR_ACTIONS, pairDevice } from "./tools/pair.js";
+import { status } from "./tools/status.js";
+import { nextSteps } from "./tools/next-steps.js";
+import { type Language, LANGUAGES, tr } from "./i18n.js";
+import { PORT, VERSION } from "./constants.js";
+import { withLegacyToolAliases } from "./legacy-v1/tool-aliases.js";
 
-export interface Abhaengigkeiten {
-  ssh?: Ausfuehrer;
-  suche?: Suche;
+export interface Dependencies {
+  ssh?: Runner;
+  browser?: Browser;
 }
 
-const sprache = z.enum(["de", "en"]).optional().describe("Sprache der Antwort / answer language (de, en); Standard de");
-const host = z.string().min(1).max(253).describe("Rechnername, Adresse oder Alias aus ~/.ssh/config / host, IP or ssh alias (z. B. raspberrypi.local)");
-const user = z.string().max(32).optional().describe("SSH-Nutzer / SSH user (leer: aus ~/.ssh/config bzw. aktueller Nutzer)");
+/** The tools in their recommended order. */
+export const TOOL_NAMES = ["explain", "check_machine", "install", "find_servers", "pair_device", "status", "next_steps"] as const;
+
+const language = z.enum(LANGUAGES).optional().describe("Answer language: en (default) or de. Use the user's language.");
+const host = z.string().min(1).max(253).describe("Host name, IP address or alias from ~/.ssh/config (e.g. raspberrypi.local)");
+const user = z.string().max(32).optional().describe("SSH user (empty: from ~/.ssh/config or the current user)");
 
 function text(s: string) {
   return { content: [{ type: "text" as const, text: s }] };
 }
 
-async function sicher(f: () => Promise<string>) {
+async function safe(lang: Language | undefined, f: () => Promise<string>) {
   try {
     return text(await f());
   } catch (e) {
-    if (e instanceof EingabeFehler) return { ...text(e.message), isError: true };
-    return { ...text(`Fehler / error: ${e instanceof Error ? e.message : String(e)}`), isError: true };
+    if (e instanceof InputError) return { ...text(e.localized(lang)), isError: true };
+    return { ...text(tr(lang, "error.generic", { message: e instanceof Error ? e.message : String(e) })), isError: true };
   }
 }
 
-export function erzeugeServer(abh: Abhaengigkeiten = {}): McpServer {
-  const ssh = abh.ssh ?? new SystemSsh();
-  const suche = abh.suche ?? new BonjourSuche();
-  const server = new McpServer(
+/** MCP server that also accepts the German tool names of version 1.0 (hidden, see src/legacy-v1). */
+export class SetupServer extends McpServer {
+  override connect(transport: Transport): Promise<void> {
+    return super.connect(withLegacyToolAliases(transport));
+  }
+}
+
+export function createServer(deps: Dependencies = {}): SetupServer {
+  const ssh = deps.ssh ?? new SystemSsh();
+  const browser = deps.browser ?? new BonjourBrowser();
+  const server = new SetupServer(
     { name: "cinevia-setup", title: "Cinevia Setup", version: VERSION },
     {
-      instructions: zweisprachig(
-        "Hilft, Cinevia (Filmserver fuers Heimnetz) zu verstehen, zu installieren und einzurichten. Reihenfolge: erklaeren, rechner_pruefen, " +
-          "installieren (erst Plan, dann Trockenlauf, dann echt - jeweils nur nach Zustimmung des Nutzers), server_finden, koppeln_helfen, status, naechste_schritte. " +
-          "Nie Passwoerter erfragen; sudo-Passwoerter tippt der Nutzer im eigenen Terminal.",
-        "Helps to understand, install and set up Cinevia (home network film server). Order: erklaeren, rechner_pruefen, installieren (plan, then dry run, " +
-          "then for real - each only after the user's OK), server_finden, koppeln_helfen, status, naechste_schritte. Never ask for passwords; the user types sudo passwords in their own terminal."),
+      instructions:
+        "Helps to understand, install and set up Cinevia (home network film server). Order: explain, check_machine, " +
+        "install (plan, then dry run, then for real - each only after the user's OK), find_servers, pair_device, status, next_steps. " +
+        "Never ask for passwords; the user types sudo passwords in their own terminal. Pass language=de to answer in German.",
     },
   );
 
-  server.registerTool("erklaeren", {
-    title: "Cinevia erklaeren / Explain Cinevia",
-    description: zweisprachig("Was Cinevia ist, was man braucht (Rechner im Heimnetz, Filme als Dateien, App) und wie der Ablauf ist.",
-      "What Cinevia is, what you need (machine on the home network, films as files, app) and the steps."),
-    inputSchema: { thema: z.enum(["ueberblick", "voraussetzungen", "ablauf", "datenschutz"]).optional().describe("Nur ein Thema / single topic"), sprache },
+  server.registerTool("explain", {
+    title: "Explain Cinevia",
+    description: "What Cinevia is, what you need (machine on the home network, films as files, app), the steps and privacy.",
+    inputSchema: { topic: z.enum(TOPICS).optional().describe("Single topic"), language },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async (a) => sicher(async () => erklaeren(a.sprache, a.thema)));
+  }, async (a) => safe(a.language, async () => explain(a.language, a.topic)));
 
-  server.registerTool("rechner_pruefen", {
-    title: "Rechner pruefen / Check machine",
-    description: zweisprachig("Prueft per SSH (System-ssh, Schluessel des Nutzers, nur lesend) System, Architektur, Speicher, Platz, systemd, vorhandene Cinevia/Filmhort-Installation und Port 8443; empfiehlt den Installationsweg.",
-      "Checks via SSH (system ssh, user's keys, read only) OS, architecture, memory, disk, systemd, existing Cinevia/Filmhort install and port 8443; recommends an install method."),
-    inputSchema: { host, user, sprache },
+  server.registerTool("check_machine", {
+    title: "Check machine",
+    description: "Checks via SSH (system ssh, the user's keys, read only) OS, architecture, memory, disk, systemd, an existing " +
+      "Cinevia installation (also under its former name) and port 8443; recommends an install method.",
+    inputSchema: { host, user, language },
     annotations: { readOnlyHint: true, openWorldHint: true },
-  }, async (a) => sicher(async () => (await rechnerPruefen(ssh, { host: a.host, user: a.user }, a.sprache)).text));
+  }, async (a) => safe(a.language, async () => (await checkMachine(ssh, { host: a.host, user: a.user }, a.language)).text));
 
-  server.registerTool("installieren", {
-    title: "Cinevia installieren / Install Cinevia",
-    description: zweisprachig(
-      "Installiert Cinevia auf dem Rechner auf einem der offiziellen Wege (art: skript = install.sh, deb = Debian-Paket, docker = Docker Compose). " +
-        "Ohne bestaetigt=true wird nur der Befehl gezeigt. trockenlauf=true (Standard) aendert nichts (install.sh --probe, apt --simulate, compose config). " +
-        "Echte Installation nur mit trockenlauf=false und bestaetigt=true, nachdem der Nutzer den Befehl gesehen und zugestimmt hat.",
-      "Installs Cinevia via an official method (art: skript = install.sh, deb = Debian package, docker = Docker Compose). Without bestaetigt=true it only shows the command. " +
-        "trockenlauf=true (default) changes nothing. Real install only with trockenlauf=false and bestaetigt=true after the user saw and approved the command."),
+  server.registerTool("install", {
+    title: "Install Cinevia",
+    description:
+      "Installs Cinevia via an official method (method: script = install.sh, deb = Debian package, docker = Docker Compose). " +
+      "Without confirmed=true it only shows the command. dry_run=true (default) changes nothing (install.sh dry run, apt --simulate, compose config). " +
+      "Real installation only with dry_run=false and confirmed=true, after the user saw and approved the command.",
     inputSchema: {
       host, user,
-      filmordner: z.string().max(4096).optional().describe("Absoluter Ordner mit den Filmen auf dem Rechner / absolute film folder (z. B. /srv/filme); bei docker Pflicht"),
-      art: z.enum(["skript", "deb", "docker"]).default("skript").describe("Installationsweg / install method"),
-      trockenlauf: z.boolean().default(true).describe("Nur pruefen, nichts aendern / dry run"),
-      bestaetigt: z.boolean().default(false).describe("Der Nutzer hat den gezeigten Befehl freigegeben / user approved the command shown"),
-      port: z.number().int().min(1).max(65535).optional().describe("Anderer Port als 8443 (nur art=skript)"),
-      sprache,
+      film_folder: z.string().max(4096).optional().describe("Absolute folder with the films on the machine (e.g. /srv/films); required for docker"),
+      method: z.enum(METHODS).default("script").describe("Install method"),
+      dry_run: z.boolean().default(true).describe("Only check, change nothing"),
+      confirmed: z.boolean().default(false).describe("The user approved the command shown"),
+      port: z.number().int().min(1).max(65535).optional().describe(`Port other than ${PORT} (method=script only)`),
+      language,
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-  }, async (a) => sicher(() => installieren(ssh, {
-    ziel: { host: a.host, user: a.user }, art: a.art, filmordner: a.filmordner, trockenlauf: a.trockenlauf, bestaetigt: a.bestaetigt, port: a.port,
-  }, a.sprache)));
+  }, async (a) => safe(a.language, () => install(ssh, {
+    target: { host: a.host, user: a.user }, method: a.method, filmFolder: a.film_folder, dryRun: a.dry_run, confirmed: a.confirmed, port: a.port,
+  }, a.language)));
 
-  server.registerTool("server_finden", {
-    title: "Server finden / Find servers",
-    description: zweisprachig("Sucht Cinevia-Server im lokalen Netz per Bonjour/mDNS (_cinevia._tcp und _filmhort._tcp).",
-      "Finds Cinevia servers on the local network via Bonjour/mDNS (_cinevia._tcp and _filmhort._tcp)."),
-    inputSchema: { sekunden: z.number().int().min(1).max(20).default(4).describe("Suchdauer / browse time"), sprache },
+  server.registerTool("find_servers", {
+    title: "Find servers",
+    description: "Finds Cinevia servers on the local network via Bonjour/mDNS (also servers of older versions).",
+    inputSchema: { seconds: z.number().int().min(1).max(20).default(4).describe("Browse time"), language },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async (a) => sicher(async () => (await serverFinden(suche, a.sprache, a.sekunden)).text));
+  }, async (a) => safe(a.language, async () => (await findServers(browser, a.language, a.seconds)).text));
 
-  server.registerTool("koppeln_helfen", {
-    title: "Geraet koppeln / Pair a device",
-    description: zweisprachig(
-      "Fuehrt am Server 'sudo cinevia-server kopplung' aus und gibt Geraet und sechsstelligen Code zurueck (aktion=zeigen, warten = bis 5 Minuten warten), " +
-        "'web-link' fuer einen Einmal-Link in den Browser, oder 'kopplung bestaetigen <code>' (aktion=bestaetigen, nur nach Rueckfrage).",
-      "Runs 'sudo cinevia-server kopplung' on the server and returns device and six-digit code (aktion=zeigen, warten = wait up to 5 minutes), " +
-        "'web-link' for a one-time browser link, or approves a code (aktion=bestaetigen, only after asking the user)."),
+  server.registerTool("pair_device", {
+    title: "Pair a device",
+    description:
+      "Runs 'sudo cinevia-server pairing' on the server and returns device and six-digit code (action=show; wait = wait up to 5 minutes), " +
+      "'web-link' for a one-time browser link, or confirms a code (action=confirm, only after asking the user).",
     inputSchema: {
       host, user,
-      aktion: z.enum(["zeigen", "warten", "web-link", "bestaetigen"]).default("zeigen"),
-      code: z.string().max(12).optional().describe("Sechsstelliger Code fuer aktion=bestaetigen"),
-      sprache,
+      action: z.enum(PAIR_ACTIONS).default("show"),
+      code: z.string().max(12).optional().describe("Six-digit code for action=confirm"),
+      language,
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-  }, async (a) => sicher(() => koppelnHelfen(ssh, { host: a.host, user: a.user }, a.aktion, a.code, a.sprache)));
+  }, async (a) => safe(a.language, () => pairDevice(ssh, { host: a.host, user: a.user }, a.action, a.code, a.language)));
 
   server.registerTool("status", {
-    title: "Status / Diagnose",
-    description: zweisprachig("Wertet 'cinevia-server diagnose --json' am Server aus: Probleme zuerst, je mit naechstem Schritt. Nur lesend, ohne Geheimnisse.",
-      "Evaluates 'cinevia-server diagnose --json' on the server: problems first, each with a next step. Read only, no secrets."),
-    inputSchema: { host, user, sprache },
+    title: "Status / diagnosis",
+    description: "Evaluates 'cinevia-server diagnose --json' and the health endpoint of the server API (v2, else v1) on the " +
+      "machine: problems first, each with a next step. Read only, no secrets.",
+    inputSchema: { host, user, port: z.number().int().min(1).max(65535).optional().describe(`Server port if not ${PORT}`), language },
     annotations: { readOnlyHint: true, openWorldHint: true },
-  }, async (a) => sicher(async () => (await status(ssh, { host: a.host, user: a.user }, a.sprache)).text));
+  }, async (a) => safe(a.language, async () => (await status(ssh, { host: a.host, user: a.user }, a.language, a.port)).text));
 
-  server.registerTool("naechste_schritte", {
-    title: "Naechste Schritte / Next steps",
-    description: zweisprachig("Nach der Installation: App laden, Ordner pruefen, Server-MCP einbinden (Konfig-Schnipsel fuer Claude, Codex u. a.).",
-      "After installing: get the app, check folders, connect the server MCP (config snippets for Claude, Codex and others)."),
-    inputSchema: { host: z.string().max(253).optional().describe("Rechnername fuer die Schnipsel / host for the snippets"), sprache },
+  server.registerTool("next_steps", {
+    title: "Next steps",
+    description: "After installing: get the app, check folders, connect the server MCP (config snippets for Claude, Codex and others).",
+    inputSchema: { host: z.string().max(253).optional().describe("Host name for the snippets"), language },
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async (a) => sicher(async () => naechsteSchritte(a.sprache, a.host)));
+  }, async (a) => safe(a.language, async () => nextSteps(a.language, a.host)));
 
   return server;
 }

@@ -8,11 +8,11 @@
     "url": "https://github.com/cinevia-app/cinevia-setup",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/cinevia-app/cinevia-setup:1.0.0",
+      "identifier": "ghcr.io/cinevia-app/cinevia-setup:1.1.0",
       "runtimeHint": "docker",
       "transport": {
         "type": "stdio"
@@ -22,15 +22,15 @@
           "type": "named",
           "name": "--network",
           "value": "host",
-          "description": "Bonjour/mDNS on the local network (server_finden); optional, ssh works without it"
+          "description": "Bonjour/mDNS on the local network (find_servers); optional, ssh works without it"
         },
         {
           "type": "named",
           "name": "-v",
-          "value": "{ssh_ordner}:/home/node/.ssh:ro",
+          "value": "{ssh_dir}:/home/node/.ssh:ro",
           "description": "Your SSH keys and ~/.ssh/config (read only), to reach the machine that will run Cinevia",
           "variables": {
-            "ssh_ordner": {
+            "ssh_dir": {
               "description": "Your .ssh folder, e.g. /home/you/.ssh or /Users/you/.ssh",
               "isRequired": true,
               "format": "filepath"
