@@ -7,11 +7,11 @@ const GERMAN_NOTE = "\n---\n" + tr("de", "confirm.text").split(":")[0] + ":";
 import { DIAGNOSIS, PI5, FakeSsh } from "./fakes.js";
 
 describe("MCP server", () => {
-  it("offers the seven tools, described in English", async () => {
+  it("offers the eight tools, described in English", async () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual([...TOOL_NAMES]);
-    expect(TOOL_NAMES).toEqual(["explain", "check_machine", "install", "find_servers", "pair_device", "status", "next_steps"]);
+    expect(TOOL_NAMES).toEqual(["explain", "check_machine", "install", "find_servers", "pair_device", "status", "next_steps", "disc_guide"]);
     for (const t of tools) {
       expect(t.title).toBeTruthy();
       expect(t.description).toBeTruthy();
@@ -28,6 +28,7 @@ describe("MCP server", () => {
     const calls: Array<[string, Record<string, unknown>]> = [
       ["explain", {}], ["check_machine", { host: "pi" }], ["install", { host: "pi" }], ["find_servers", { seconds: 1 }],
       ["pair_device", { host: "pi" }], ["status", { host: "pi" }], ["next_steps", { host: "pi" }],
+      ["disc_guide", {}],
     ];
     expect(calls.map(([n]) => n)).toEqual([...TOOL_NAMES]);
     for (const [name, args] of calls) {
@@ -63,6 +64,35 @@ describe("MCP server", () => {
     const t = textOf(await client.callTool({ name: "next_steps", arguments: { host: "raspberrypi.local" } }));
     expect(t).toMatch(/claude mcp add --transport http cinevia https:\/\/raspberrypi\.local:8443\/mcp/);
     expect(t).toMatch(/\[mcp_servers\.cinevia\]/);
-    expect(t).toMatch(/apps\.apple\.com/);
+    expect(t).toMatch(/apps\.apple\.com\/app\/id\d+/);
+    expect(t).not.toMatch(/id0000|placeholder/);
+  });
+
+  it("answers how to read each kind of disc, in both languages", async () => {
+    const { client, ssh } = await connect();
+    const must: Record<string, RegExp[]> = {
+      overview: [/DVD/, /Blu-ray/, /LibreDrive/, /Xbox 360/, /rip\.sh/],
+      dvd: [/libdvdcss/, /docs\/dvd\.md/],
+      bluray: [/MakeMKV/, /docs\/blu-ray\.md/],
+      uhd: [/LibreDrive/, /docs\/4k-uhd\.md/],
+      hddvd: [/Xbox 360/, /HVDVD_TS/, /HD DVD\.mkv/, /1\.0\.1/, /docs\/hd-dvd\.md/],
+      series: [/S01E01-E04/, /docs\/series\.md/],
+      problems: [/Backup failed/, /docs\/checking\.md/],
+    };
+    for (const [disc, all] of Object.entries(must)) {
+      for (const language of ["en", "de"]) {
+        const t = textOf(await client.callTool({ name: "disc_guide", arguments: { disc, language } }));
+        for (const m of all) expect(t, `${disc} ${language}`).toMatch(m);
+        expect(t, `${disc} ${language}`).not.toMatch(/\{\w+\}/);
+      }
+    }
+    expect(ssh.calls).toHaveLength(0);
+  });
+
+  it("remote access: the separate port, never 8443", async () => {
+    const { client } = await connect();
+    const t = textOf(await client.callTool({ name: "explain", arguments: { topic: "remote_access" } }));
+    expect(t).toMatch(/48443/);
+    expect(t).toMatch(/Never forward the normal port 8443/);
   });
 });

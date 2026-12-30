@@ -34,7 +34,7 @@ the TV when needed.`,
 1. **A machine on your home network** that stays on: Raspberry Pi 4 or 5 with a **64-bit** OS, or any machine with
    Debian, Ubuntu or Raspberry Pi OS (arm64 or amd64), systemd, about 200 MB free. Without systemd (e.g. a NAS): Docker.
 2. **Your films as files** (.mkv, .mp4, .m2ts, .iso/.img, DVD and Blu-ray folders) on a disk at the machine or on the
-   network.
+   network. Still on discs? **disc_guide** explains DVD, Blu-ray, 4K UHD and HD DVD.
 3. **The Cinevia app** on Apple TV, iPhone, iPad or Mac.
 4. **SSH access** from this computer to the server machine with a key (once: ssh-copy-id user@host), so this assistant
    can check and install. You always type passwords yourself.`,
@@ -50,6 +50,86 @@ the TV when needed.`,
 This tool runs on your computer, sends no telemetry and stores nothing. It only talks to the machine you name via SSH
 and to your own network via Bonjour. The server downloads the program from GitHub; your films stay with you. Passwords
 are never asked for or stored.`,
+  "explain.apps": `# The apps
+Cinevia for **Apple TV, iPhone, iPad and Mac** is in the App Store: {appStore}. There is no app for other TVs.
+On the same network the app finds the server by itself; otherwise enter the address. Then pair (pair_device).
+VC-1 video (some Blu-rays, many HD DVDs) needs app 1.0.1 or newer.`,
+  "explain.remoteAccess": `# Watching away from home
+Works from server 2.2.0, off by default, without a service in between. The user switches it on, not an assistant:
+1. Browser: https://<host>.local:8443/web/, "Pairing", section "Access from the internet", Switch on. The server opens a
+   separate port, usually 48443, that only plays films.
+2. Router: forward TCP 48443 to the server machine. **Never forward the normal port 8443**, no "exposed host", no DMZ.
+3. "Test access", then enter the address (best a DynDNS name) and test again.
+4. "Invite a device away from home": link (7 days) or 16-character code (10 minutes), once and for one device.
+If the provider shares the address (DS-Lite, CGNAT), no forward helps: ask for a public IPv4 address, or use a VPN.
+Guide with routers: {url}`,
+  "discs.overview": `# Getting discs into Cinevia
+The server reads files, not discs. A computer with a drive (macOS or Linux) makes the files, with the guide and the free
+tools of **cinevia-sichern**: {repo}
+
+| Disc | Drive | Software | Result |
+|---|---|---|---|
+| DVD | any DVD or Blu-ray drive | libdvdcss, dvdbackup | disc image |
+| Blu-ray | any Blu-ray drive | MakeMKV | disc image |
+| 4K UHD | BDXL drive in LibreDrive mode | MakeMKV | disc image |
+| HD DVD | HD DVD drive, e.g. the external one of the Xbox 360 | MakeMKV, ffmpeg | MKV |
+
+Always the same three steps:
+\`\`\`sh
+tools/rip.sh the-matrix "The Matrix (1999)"   # read and decrypt the disc
+tools/verify.sh the-matrix                     # check it against the checksum
+tools/file.sh the-matrix                       # copy it into the library
+\`\`\`
+Picture and sound are never re-encoded. DVD, Blu-ray, 4K and HD DVD of the same film stay separate entries in Cinevia.
+Whether you may back up a disc differs by country: {docs}/legal.md
+Installing the software: {docs}/software.md`,
+  "discs.dvd": `# DVD
+1. Any DVD or Blu-ray drive. Install libdvdcss, dvdbackup and mkisofs ({docs}/software.md).
+2. tools/rip.sh <short-name> "Title (Year)", then tools/verify.sh and tools/file.sh. Takes 15 to 30 minutes.
+3. The result is an image with menus, all audio tracks and subtitles.
+The Apple TV has no MPEG-2 decoder of its own; if a DVD does not play well there, the server's converter can make an H.264 version.
+Chapter: {docs}/dvd.md`,
+  "discs.bluray": `# Blu-ray
+1. Any Blu-ray drive, and MakeMKV ({docs}/software.md).
+2. tools/rip.sh <short-name> "Title (Year)", then tools/verify.sh and tools/file.sh. Takes 30 to 90 minutes.
+3. The result is one image of the whole disc. File the image, not the unpacked BDMV folder.
+Discs with only DTS or TrueHD sound: the server's converter adds an E-AC-3 audio file, the original stays as it is.
+Chapter: {docs}/blu-ray.md`,
+  "discs.uhd": `# 4K UHD
+1. The drive must be able to read BDXL and run in **LibreDrive** mode. Check: makemkvcon info disc:0 | grep -i libredrive
+   must say "Using LibreDrive mode". Which drives can do it: {docs}/drives.md
+2. MakeMKV with a valid key: the free beta key or a purchased one ({docs}/software.md). Most disc keys come by themselves.
+3. tools/rip.sh <short-name> "Title (Year)", then tools/verify.sh and tools/file.sh. Takes up to two hours, 50 to 100 GB.
+HDR and Dolby Vision stay as they are on the disc.
+Chapter: {docs}/4k-uhd.md`,
+  "discs.hddvd": `# HD DVD
+1. **Drive:** an HD DVD drive, usually the external one of the Xbox 360 (USB, own power supply, no console needed). A Blu-ray
+   drive does not read HD DVDs.
+2. **The right side:** combo discs have the HD DVD on one side and an ordinary DVD on the other. The HD side has the folder
+   HVDVD_TS, the DVD side VIDEO_TS.
+3. **Read:** tools/rip.sh <short-name> "Title (Year)", then tools/verify.sh and tools/file.sh. Takes about an hour. By hand with
+   MakeMKV: makemkvcon --minlength=600 mkv disc:0 0 <folder>. Its backup function does not work with HD DVDs ("Backup failed").
+4. **Name:** the file must end in "HD DVD", e.g. Miami Vice (2006) HD DVD.mkv. Otherwise Cinevia takes it for a Blu-ray.
+5. **Playing:** needs server 2.1 or newer; most discs use VC-1, which the app plays from version 1.0.1.
+Picture and sound are not re-encoded. A raw image of the disc stays encrypted; it is a master copy and does not play.
+Tried with one disc on a Mac so far; reports are welcome.
+Chapter: {docs}/hd-dvd.md`,
+  "discs.series": `# Series
+Read every disc like a film, with the episodes in the name:
+\`\`\`sh
+tools/rip.sh the-x-files-s01-d1 "The X-Files S01E01-E04"
+\`\`\`
+Cinevia splits the disc into episodes in the order of the playlist numbers. That order is not always the right one: compare the
+first episode with the case or an episode guide before you file the rest.
+Chapter: {docs}/series.md, names and folders: {docs}/filing.md`,
+  "discs.problems": `# When a disc does not work
+- **Drive does not see the disc:** wrong kind of drive (HD DVD, 4K UHD) or a USB drive with too little power: {docs}/drives.md
+- **MakeMKV: key or registration expired:** enter the current beta key or a purchased one: {docs}/software.md
+- **4K UHD "OS access mode":** the drive is not in LibreDrive mode: {docs}/drives.md
+- **HD DVD "Backup failed":** use mkv instead of backup: {docs}/hd-dvd.md
+- **Read errors:** clean the disc, read again, try another drive. How to check a copy: {docs}/checking.md
+- **Copied, but missing in Cinevia:** is the file in a source, readable for the user cinevia, and named "Title (Year)"? {docs}/filing.md`,
+  "discs.next": "which kind of disc and which drive the user has",
   "explain.guide": "Guide: {url}",
   "explain.next": "e.g. ask for host and user for check_machine",
 
@@ -149,7 +229,7 @@ are never asked for or stored.`,
   "next.body": `# Next steps
 
 ## 1. Get the app
-Cinevia for Apple TV, iPhone, iPad and Mac: {appStore} (placeholder until the app is listed).
+Cinevia for Apple TV, iPhone, iPad and Mac: {appStore}.
 Open the app, pick the server (it appears by itself on the same network), tap "Pair"; pair_device or the page
 Pairing at {web} shows the code.
 
@@ -158,8 +238,8 @@ In the browser {web} (admin, sources): are all film folders listed and readable?
 folders the service cannot read. The catalogue fills in the background.
 
 ## 3. Add the server MCP
-After installation the server has its own MCP (diagnosis, bug report, control). Create a token in the browser under
-admin, tokens (rights read and manage), or on the server:
+After installation the server has its own MCP (search, start films, matches, diagnosis, help). Create a token on the
+server (read = look, control = start films, maintain = matches and jobs, manage = diagnosis and settings):
 \`\`\`sh
 {tokenCommand}
 \`\`\`

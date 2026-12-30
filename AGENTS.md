@@ -39,5 +39,6 @@ npm run build           # dist/, entry dist/index.js
 
 ## For assistants using the server
 Order: `explain` -> `check_machine` -> `install` (show plan, approval, dry run, approval, real) -> browser setup by
-the user -> `find_servers` -> `pair_device` -> `status` -> `next_steps`. Approve devices (`action=approve`) only if the
+the user -> `find_servers` -> `pair_device` -> `status` -> `next_steps`. Questions about discs at any time:
+`disc_guide`. Approve devices (`action=confirm`) only if the
 user knows them. Pass `language=de` for German answers.

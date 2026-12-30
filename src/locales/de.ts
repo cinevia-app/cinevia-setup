@@ -36,7 +36,7 @@ wandelt bei Bedarf Ton und DVDs für den Fernseher um.`,
    Rechner mit Debian, Ubuntu oder Raspberry Pi OS (arm64 oder amd64), systemd, etwa 200 MB frei. Ohne systemd
    (etwa ein NAS): Docker.
 2. **Die Filme als Dateien** (.mkv, .mp4, .m2ts, .iso/.img, DVD- und Blu-ray-Ordner) auf einer Platte am Rechner
-   oder im Netz.
+   oder im Netz. Noch auf Discs? **disc_guide** erklärt DVD, Blu-ray, 4K UHD und HD DVD.
 3. **Die Cinevia-App** auf Apple TV, iPhone, iPad oder Mac.
 4. **SSH-Zugang** von diesem Computer auf den Server-Rechner mit Schlüssel (einmalig: ssh-copy-id nutzer@rechner),
    damit dieser Assistent prüfen und installieren kann. Passwörter tippst du immer selbst.`,
@@ -52,6 +52,87 @@ wandelt bei Bedarf Ton und DVDs für den Fernseher um.`,
 Dieses Werkzeug läuft auf deinem Computer, sendet keine Telemetrie und speichert nichts. Es spricht nur per SSH mit
 dem Rechner, den du nennst, und per Bonjour im eigenen Netz. Der Server lädt das Programm von GitHub; die Filme
 bleiben bei dir. Passwörter werden nie erfragt oder gespeichert.`,
+  "explain.apps": `# Die Apps
+Cinevia für **Apple TV, iPhone, iPad und Mac** gibt es im App Store: {appStore}. Eine App für andere Fernseher gibt es nicht.
+Im selben Netz findet die App den Server von selbst; sonst die Adresse eingeben. Danach koppeln (pair_device).
+VC-1-Bild (manche Blu-rays, viele HD DVDs) braucht App 1.0.1 oder neuer.`,
+  "explain.remoteAccess": `# Unterwegs schauen
+Geht ab Server 2.2.0, ist ab Werk aus und kommt ohne fremden Dienst aus. Einschalten macht der Mensch, nicht ein Assistent:
+1. Browser: https://<rechner>.local:8443/web/, "Koppeln", Abschnitt "Zugriff aus dem Internet", Einschalten. Der Server öffnet
+   einen eigenen Port, meist 48443, über den man nur schauen kann.
+2. Router: TCP 48443 an den Server-Rechner weiterleiten. **Nie den normalen Port 8443 freigeben**, kein "Exposed Host", keine DMZ.
+3. Zugriff testen, dann die Adresse eintragen (am besten einen DynDNS-Namen) und noch einmal testen.
+4. "Gerät für unterwegs einladen": Link (7 Tage) oder Code mit 16 Zeichen (10 Minuten), einmal und für ein Gerät.
+Teilt der Anbieter die Adresse (DS-Lite, CGNAT), hilft keine Portfreigabe: nach einer öffentlichen IPv4-Adresse fragen oder ein VPN nehmen.
+Anleitung mit Routern: {url}`,
+  "discs.overview": `# Discs in Cinevia bringen
+Der Server liest Dateien, keine Discs. Die Dateien macht ein Rechner mit Laufwerk (macOS oder Linux), mit dem Leitfaden und den
+kostenlosen Werkzeugen aus **cinevia-sichern**: {repo}
+
+| Disc | Laufwerk | Software | Ergebnis |
+|---|---|---|---|
+| DVD | jedes DVD- oder Blu-ray-Laufwerk | libdvdcss, dvdbackup | Abbild der Disc |
+| Blu-ray | jedes Blu-ray-Laufwerk | MakeMKV | Abbild der Disc |
+| 4K UHD | BDXL-Laufwerk im LibreDrive-Modus | MakeMKV | Abbild der Disc |
+| HD DVD | HD-DVD-Laufwerk, etwa das externe der Xbox 360 | MakeMKV, ffmpeg | MKV |
+
+Immer dieselben drei Schritte:
+\`\`\`sh
+tools/rip.sh the-matrix "The Matrix (1999)"   # Disc lesen und entschlüsseln
+tools/verify.sh the-matrix                     # gegen die Prüfsumme prüfen
+tools/file.sh the-matrix                       # in die Mediathek legen
+\`\`\`
+Bild und Ton werden nie umgerechnet. DVD, Blu-ray, 4K und HD DVD desselben Films bleiben in Cinevia getrennte Einträge.
+Ob du eine Disc sichern darfst, regelt jedes Land anders: {docs}/legal.md
+Software installieren: {docs}/software.md
+Der Leitfaden ist englisch.`,
+  "discs.dvd": `# DVD
+1. Jedes DVD- oder Blu-ray-Laufwerk. libdvdcss, dvdbackup und mkisofs installieren ({docs}/software.md).
+2. tools/rip.sh <kurzname> "Titel (Jahr)", dann tools/verify.sh und tools/file.sh. Dauert 15 bis 30 Minuten.
+3. Heraus kommt ein Abbild mit Menüs, allen Tonspuren und Untertiteln.
+Das Apple TV hat keinen eigenen MPEG-2-Decoder; läuft eine DVD dort nicht gut, rechnet der Umwandler des Servers eine H.264-Fassung.
+Kapitel: {docs}/dvd.md`,
+  "discs.bluray": `# Blu-ray
+1. Jedes Blu-ray-Laufwerk und MakeMKV ({docs}/software.md).
+2. tools/rip.sh <kurzname> "Titel (Jahr)", dann tools/verify.sh und tools/file.sh. Dauert 30 bis 90 Minuten.
+3. Heraus kommt ein Abbild der ganzen Disc. In die Mediathek gehört das Abbild, nicht der ausgepackte Ordner BDMV.
+Discs, die nur DTS- oder TrueHD-Ton haben: der Umwandler des Servers legt eine Tondatei in E-AC-3 daneben, das Original bleibt.
+Kapitel: {docs}/blu-ray.md`,
+  "discs.uhd": `# 4K UHD
+1. Das Laufwerk muss BDXL lesen und im Modus **LibreDrive** laufen. Prüfen: makemkvcon info disc:0 | grep -i libredrive
+   muss "Using LibreDrive mode" melden. Welche Laufwerke das können: {docs}/drives.md
+2. MakeMKV mit gültigem Schlüssel: der kostenlose Beta-Schlüssel oder ein gekaufter ({docs}/software.md). Die Schlüssel der meisten Discs kommen von selbst.
+3. tools/rip.sh <kurzname> "Titel (Jahr)", dann tools/verify.sh und tools/file.sh. Dauert bis zu zwei Stunden, 50 bis 100 GB.
+HDR und Dolby Vision bleiben, wie sie auf der Disc sind.
+Kapitel: {docs}/4k-uhd.md`,
+  "discs.hddvd": `# HD DVD
+1. **Laufwerk:** ein HD-DVD-Laufwerk, meist das externe der Xbox 360 (USB, eigenes Netzteil, keine Konsole nötig). Ein
+   Blu-ray-Laufwerk liest keine HD DVD.
+2. **Die richtige Seite:** Kombi-Discs haben auf einer Seite die HD DVD, auf der anderen eine normale DVD. Die HD-Seite hat den
+   Ordner HVDVD_TS, die DVD-Seite VIDEO_TS.
+3. **Lesen:** tools/rip.sh <kurzname> "Titel (Jahr)", dann tools/verify.sh und tools/file.sh. Dauert etwa eine Stunde. Von Hand mit
+   MakeMKV: makemkvcon --minlength=600 mkv disc:0 0 <ordner>. Die Funktion backup geht bei HD DVDs nicht ("Backup failed").
+4. **Name:** Die Datei muss auf "HD DVD" enden, etwa Miami Vice (2006) HD DVD.mkv. Sonst hält Cinevia sie für eine Blu-ray.
+5. **Abspielen:** braucht Server 2.1 oder neuer; die meisten Discs haben VC-1, das die App ab Version 1.0.1 spielt.
+Bild und Ton werden nicht umgerechnet. Ein Rohabbild der Disc bleibt verschlüsselt; es ist eine Sicherungskopie und lässt sich nicht abspielen.
+Bisher mit einer Disc an einem Mac erprobt; Berichte sind willkommen.
+Kapitel: {docs}/hd-dvd.md`,
+  "discs.series": `# Serien
+Jede Disc wie einen Film lesen, mit den Folgen im Namen:
+\`\`\`sh
+tools/rip.sh the-x-files-s01-d1 "The X-Files S01E01-E04"
+\`\`\`
+Cinevia teilt die Disc in der Reihenfolge der Playlist-Nummern in Folgen auf. Diese Reihenfolge stimmt nicht immer: die erste Folge
+mit der Hülle oder einem Episodenführer vergleichen, bevor der Rest in die Mediathek kommt.
+Kapitel: {docs}/series.md, Namen und Ordner: {docs}/filing.md`,
+  "discs.problems": `# Wenn eine Disc nicht geht
+- **Laufwerk sieht die Disc nicht:** falsche Art Laufwerk (HD DVD, 4K UHD) oder ein USB-Laufwerk mit zu wenig Strom: {docs}/drives.md
+- **MakeMKV: Schlüssel oder Registrierung abgelaufen:** aktuellen Beta-Schlüssel oder einen gekauften eintragen: {docs}/software.md
+- **4K UHD "OS access mode":** das Laufwerk ist nicht im LibreDrive-Modus: {docs}/drives.md
+- **HD DVD "Backup failed":** mkv statt backup verwenden: {docs}/hd-dvd.md
+- **Lesefehler:** Disc reinigen, noch einmal lesen, anderes Laufwerk versuchen. Eine Kopie prüfen: {docs}/checking.md
+- **Kopiert, fehlt aber in Cinevia:** Liegt die Datei in einer Quelle, ist sie für den Nutzer cinevia lesbar und heißt sie "Titel (Jahr)"? {docs}/filing.md`,
+  "discs.next": "welche Art Disc und welches Laufwerk der Nutzer hat",
   "explain.guide": "Anleitung: {url}",
   "explain.next": "etwa: Rechnername und Nutzer für check_machine erfragen",
 
@@ -151,7 +232,7 @@ bleiben bei dir. Passwörter werden nie erfragt oder gespeichert.`,
   "next.body": `# Nächste Schritte
 
 ## 1. App laden
-Cinevia für Apple TV, iPhone, iPad und Mac: {appStore} (Platzhalter, bis die App im Store steht).
+Cinevia für Apple TV, iPhone, iPad und Mac: {appStore}.
 App öffnen, den Server wählen (er erscheint von selbst im selben Netz), "Koppeln" antippen; den Code zeigt
 pair_device oder die Seite Kopplung unter {web}.
 
@@ -160,8 +241,8 @@ Im Browser {web} (Verwaltung, Quellen): sind alle Filmordner eingetragen und les
 Ordner, die der Dienst nicht lesen kann. Der Katalog füllt sich im Hintergrund.
 
 ## 3. Server-MCP einbinden
-Nach der Installation bringt der Server selbst einen MCP mit (Diagnose, Fehlerbericht, Steuerung). Token anlegen:
-im Browser unter Verwaltung, Tokens (Rechte Lesen und Verwalten), oder am Server:
+Nach der Installation bringt der Server selbst einen MCP mit (Suche, Filme starten, Zuordnung, Diagnose, Hilfe). Token am Server
+anlegen (read = ansehen, control = Filme starten, maintain = Zuordnungen und Aufträge, manage = Diagnose und Einstellungen):
 \`\`\`sh
 {tokenCommand}
 \`\`\`

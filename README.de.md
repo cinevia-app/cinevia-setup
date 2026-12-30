@@ -15,7 +15,7 @@ Der Cinevia-Server bringt selbst einen MCP mit - aber erst, wenn er installiert 
 Am einfachsten mit Docker (Image `ghcr.io/cinevia-app/cinevia-setup`, amd64 und arm64). Claude Code:
 
 ```sh
-claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.1.0
+claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.2.0
 ```
 
 Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) und andere (Pfad zu deinem `.ssh`-Ordner
@@ -27,7 +27,7 @@ ausgeschrieben, `~` wird dort nicht ersetzt):
     "cinevia-setup": {
       "command": "docker",
       "args": ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro",
-               "ghcr.io/cinevia-app/cinevia-setup:1.1.0"]
+               "ghcr.io/cinevia-app/cinevia-setup:1.2.0"]
     }
   }
 }
@@ -38,7 +38,7 @@ Codex (`~/.codex/config.toml`):
 ```toml
 [mcp_servers.cinevia-setup]
 command = "docker"
-args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.1.0"]
+args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.2.0"]
 ```
 
 `-i` haelt stdin offen (stdio), `-v ~/.ssh:...:ro` gibt deine SSH-Schluessel nur lesend in den Container,
@@ -56,13 +56,14 @@ Die Namen der Werkzeuge und ihrer Parameter sind englisch, die Antworten deutsch
 
 | Werkzeug | Was es tut | aendert etwas? |
 |---|---|---|
-| `explain` | Was Cinevia ist, was man braucht (Rechner im Heimnetz, Filme als Dateien, App), Ablauf, Datenschutz | nein |
+| `explain` | Was Cinevia ist, was man braucht (Rechner im Heimnetz, Filme als Dateien, App), Ablauf, Apps, Schauen unterwegs, Datenschutz | nein |
 | `check_machine(host, user)` | per SSH: System, Architektur (64 Bit?), Speicher, Platz, systemd, vorhandene Installation (auch unter dem frueheren Namen), Port 8443; empfiehlt den Weg | nein |
 | `install(host, user, film_folder, method)` | offizielle Wege aus der [Installationsanleitung](https://github.com/cinevia-app/cinevia/blob/main/docs/installation.de.md): `script` (install.sh), `deb`, `docker` | nur mit `confirmed=true` und `dry_run=false` |
 | `find_servers` | Bonjour/mDNS: Cinevia-Server im lokalen Netz, auch aeltere Fassungen | nein |
 | `pair_device(host, action)` | `sudo cinevia-server pairing` (Code fuer die App), `web-link` (Einmal-Link fuer den Browser), `confirm` | `confirm` gibt ein Geraet frei |
 | `status(host)` | wertet `cinevia-server diagnose --json` und den Gesundheits-Endpunkt der Server-API aus, Probleme zuerst, mit naechstem Schritt | nein |
 | `next_steps` | App laden, Ordner pruefen, Server-MCP einbinden (Schnipsel fuer Claude, Codex u. a.) | nein |
+| `disc_guide` | wie DVD, Blu-ray, 4K UHD und HD DVD in Cinevia kommen: Laufwerk, Software, Befehle, Namen, Probleme | nein |
 
 **Aeltere Fassungen.** Server der Version 1.0 haben eine deutsche Kommandozeile und die API v1; die Werkzeuge
 erkennen das am Rechner und nehmen die alten Namen. Clients von cinevia-setup 1.0 duerfen die frueheren deutschen

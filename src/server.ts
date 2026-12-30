@@ -3,6 +3,7 @@ import type { Transport } from "@modelcontextprotocol/sdk/shared/transport.js";
 import { z } from "zod";
 import { type Runner, InputError, SystemSsh } from "./ssh.js";
 import { type Browser, BonjourBrowser, findServers } from "./tools/find-servers.js";
+import { DISCS, discGuide } from "./tools/disc-guide.js";
 import { TOPICS, explain } from "./tools/explain.js";
 import { checkMachine } from "./tools/check-machine.js";
 import { METHODS, install } from "./tools/install.js";
@@ -19,7 +20,7 @@ export interface Dependencies {
 }
 
 /** The tools in their recommended order. */
-export const TOOL_NAMES = ["explain", "check_machine", "install", "find_servers", "pair_device", "status", "next_steps"] as const;
+export const TOOL_NAMES = ["explain", "check_machine", "install", "find_servers", "pair_device", "status", "next_steps", "disc_guide"] as const;
 
 const language = z.enum(LANGUAGES).optional().describe("Answer language: en (default) or de. Use the user's language.");
 const host = z.string().min(1).max(253).describe("Host name, IP address or alias from ~/.ssh/config (e.g. raspberrypi.local)");
@@ -54,13 +55,14 @@ export function createServer(deps: Dependencies = {}): SetupServer {
       instructions:
         "Helps to understand, install and set up Cinevia (home network film server). Order: explain, check_machine, " +
         "install (plan, then dry run, then for real - each only after the user's OK), find_servers, pair_device, status, next_steps. " +
+        "Questions about reading or backing up DVD, Blu-ray, 4K UHD or HD DVD discs: call disc_guide instead of answering from memory. " +
         "Never ask for passwords; the user types sudo passwords in their own terminal. Pass language=de to answer in German.",
     },
   );
 
   server.registerTool("explain", {
     title: "Explain Cinevia",
-    description: "What Cinevia is, what you need (machine on the home network, films as files, app), the steps and privacy.",
+    description: "What Cinevia is, what you need (machine on the home network, films as files, app), the steps, the apps, watching away from home (remote_access) and privacy.",
     inputSchema: { topic: z.enum(TOPICS).optional().describe("Single topic"), language },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async (a) => safe(a.language, async () => explain(a.language, a.topic)));
@@ -128,6 +130,14 @@ export function createServer(deps: Dependencies = {}): SetupServer {
     inputSchema: { host: z.string().max(253).optional().describe("Host name for the snippets"), language },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async (a) => safe(a.language, async () => nextSteps(a.language, a.host)));
+
+  server.registerTool("disc_guide", {
+    title: "Backing up discs",
+    description: "How to get DVD, Blu-ray, 4K UHD and HD DVD discs into Cinevia: which drive and software, the commands, how to name the " +
+      "file, series, common problems; with links to the chapters of the guide. Use it for every question about discs.",
+    inputSchema: { disc: z.enum(DISCS).default("overview").describe("Kind of disc; overview compares all four"), language },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async (a) => safe(a.language, async () => discGuide(a.language, a.disc)));
 
   return server;
 }
