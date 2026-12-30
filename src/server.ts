@@ -9,6 +9,8 @@ import { checkMachine } from "./tools/check-machine.js";
 import { METHODS, install } from "./tools/install.js";
 import { PAIR_ACTIONS, pairDevice } from "./tools/pair.js";
 import { status } from "./tools/status.js";
+import { help } from "./tools/help.js";
+import { MAINTAIN, SERVICES, logs, maintain } from "./tools/maintain.js";
 import { nextSteps } from "./tools/next-steps.js";
 import { type Language, LANGUAGES, tr } from "./i18n.js";
 import { PORT, VERSION } from "./constants.js";
@@ -20,7 +22,7 @@ export interface Dependencies {
 }
 
 /** The tools in their recommended order. */
-export const TOOL_NAMES = ["explain", "check_machine", "install", "find_servers", "pair_device", "status", "next_steps", "disc_guide"] as const;
+export const TOOL_NAMES = ["explain", "check_machine", "install", "find_servers", "pair_device", "status", "next_steps", "disc_guide", "help", "logs", "maintain"] as const;
 
 const language = z.enum(LANGUAGES).optional().describe("Answer language: en (default) or de. Use the user's language.");
 const host = z.string().min(1).max(253).describe("Host name, IP address or alias from ~/.ssh/config (e.g. raspberrypi.local)");
@@ -55,7 +57,8 @@ export function createServer(deps: Dependencies = {}): SetupServer {
       instructions:
         "Helps to understand, install and set up Cinevia (home network film server). Order: explain, check_machine, " +
         "install (plan, then dry run, then for real - each only after the user's OK), find_servers, pair_device, status, next_steps. " +
-        "Questions about reading or backing up DVD, Blu-ray, 4K UHD or HD DVD discs: call disc_guide instead of answering from memory. " +
+        "Every other question about Cinevia (app, films, playback, sound, profiles, privacy, errors): help, instead of answering from memory. " +
+        "Problems with the service: status, then logs. Questions about reading or backing up DVD, Blu-ray, 4K UHD or HD DVD discs: call disc_guide instead of answering from memory. " +
         "Never ask for passwords; the user types sudo passwords in their own terminal. Pass language=de to answer in German.",
     },
   );
@@ -138,6 +141,40 @@ export function createServer(deps: Dependencies = {}): SetupServer {
     inputSchema: { disc: z.enum(DISCS).default("overview").describe("Kind of disc; overview compares all four"), language },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async (a) => safe(a.language, async () => discGuide(a.language, a.disc)));
+
+  server.registerTool("help", {
+    title: "Search the help",
+    description: "Answers questions about Cinevia from the shared help: files and names, library, playback, sound, subtitles, devices, profiles, away from home, " +
+      "privacy, backup, updates, assistants, error messages. question searches; topic returns one topic or section; neither returns the list.",
+    inputSchema: {
+      question: z.string().min(2).max(500).optional().describe("The question, in English or German"),
+      topic: z.string().max(60).optional().describe("Topic id from an earlier answer, or a section"), language,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async (a) => safe(a.language, async () => help(a.language, a.question, a.topic)));
+
+  server.registerTool("logs", {
+    title: "Read logs",
+    description: "Last log lines of the Cinevia server, the converter or the updater on the machine (systemd or Docker). Read only; tokens and codes are blanked, " +
+      "but film titles and addresses may be in it.",
+    inputSchema: {
+      host, user, service: z.enum(SERVICES).default("server"),
+      lines: z.number().int().min(1).max(300).default(60).describe("Number of lines"), language,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  }, async (a) => safe(a.language, () => logs(ssh, { host: a.host, user: a.user }, a.service, a.lines, a.language)));
+
+  server.registerTool("maintain", {
+    title: "Restart, change port, go back, uninstall",
+    description: "restart = restart the service; change_port = other port, goes back by itself if the server does not answer; rollback = previous version; " +
+      "uninstall = remove Cinevia, keep catalog and settings; uninstall_with_data = also delete catalog, progress and pairings. Films are never touched. " +
+      "Without confirmed=true it only shows the command; run it only after the user saw and approved it.",
+    inputSchema: {
+      host, user, action: z.enum(MAINTAIN), port: z.number().int().min(1024).max(65535).optional().describe("New port for change_port"),
+      confirmed: z.boolean().default(false).describe("The user approved the command shown"), language,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+  }, async (a) => safe(a.language, () => maintain(ssh, { target: { host: a.host, user: a.user }, action: a.action, port: a.port, confirmed: a.confirmed }, a.language)));
 
   return server;
 }

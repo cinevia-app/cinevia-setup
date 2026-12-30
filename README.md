@@ -36,7 +36,7 @@ The Cinevia server ships its own MCP - but only once it is installed. This one c
 Easiest with Docker (image `ghcr.io/cinevia-app/cinevia-setup`, amd64 and arm64). Claude Code:
 
 ```sh
-claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.2.0
+claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.3.0
 ```
 
 Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) and others (write out the path to your
@@ -48,7 +48,7 @@ Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) and 
     "cinevia-setup": {
       "command": "docker",
       "args": ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro",
-               "ghcr.io/cinevia-app/cinevia-setup:1.2.0"]
+               "ghcr.io/cinevia-app/cinevia-setup:1.3.0"]
     }
   }
 }
@@ -59,7 +59,7 @@ Codex (`~/.codex/config.toml`):
 ```toml
 [mcp_servers.cinevia-setup]
 command = "docker"
-args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.2.0"]
+args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.3.0"]
 ```
 
 `-i` keeps stdin open (stdio), `-v ~/.ssh:...:ro` shares your SSH keys read-only, `--network host` is only needed
@@ -83,6 +83,9 @@ with `language: "de"`; assistants usually pick that up from your question.
 | `status(host)` | evaluates `cinevia-server diagnose --json` and the health endpoint of the server API, problems first, with the next step | no |
 | `next_steps` | get the app, check folders, connect the server MCP (snippets for Claude, Codex and others) | no |
 | `disc_guide` | how to get DVD, Blu-ray, 4K UHD and HD DVD discs into Cinevia: drive, software, commands, names, problems | no |
+| `help(question or topic)` | answers from the shared Cinevia help: files, playback, sound, devices, profiles, away, privacy, errors | no |
+| `logs(host, user, service)` | last log lines of server, converter or updater, tokens and codes blanked | no |
+| `maintain(host, user, action)` | restart, change the port (goes back by itself on failure), previous version, uninstall with or without data | only with `confirmed=true` |
 
 Every tool takes `language` (`en` default, `de`).
 

@@ -1,7 +1,7 @@
 /** Fixed addresses and names, in one place. */
 import { InputError } from "./ssh.js";
 
-export const VERSION = "1.2.0";
+export const VERSION = "1.3.0";
 
 export const RELEASES = "https://github.com/cinevia-app/cinevia/releases/latest/download";
 export const RELEASE_API = "https://api.github.com/repos/cinevia-app/cinevia/releases/latest";

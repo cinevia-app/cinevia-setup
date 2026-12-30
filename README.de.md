@@ -15,7 +15,7 @@ Der Cinevia-Server bringt selbst einen MCP mit - aber erst, wenn er installiert 
 Am einfachsten mit Docker (Image `ghcr.io/cinevia-app/cinevia-setup`, amd64 und arm64). Claude Code:
 
 ```sh
-claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.2.0
+claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.3.0
 ```
 
 Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) und andere (Pfad zu deinem `.ssh`-Ordner
@@ -27,7 +27,7 @@ ausgeschrieben, `~` wird dort nicht ersetzt):
     "cinevia-setup": {
       "command": "docker",
       "args": ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro",
-               "ghcr.io/cinevia-app/cinevia-setup:1.2.0"]
+               "ghcr.io/cinevia-app/cinevia-setup:1.3.0"]
     }
   }
 }
@@ -38,7 +38,7 @@ Codex (`~/.codex/config.toml`):
 ```toml
 [mcp_servers.cinevia-setup]
 command = "docker"
-args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.2.0"]
+args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.3.0"]
 ```
 
 `-i` haelt stdin offen (stdio), `-v ~/.ssh:...:ro` gibt deine SSH-Schluessel nur lesend in den Container,
@@ -64,6 +64,9 @@ Die Namen der Werkzeuge und ihrer Parameter sind englisch, die Antworten deutsch
 | `status(host)` | wertet `cinevia-server diagnose --json` und den Gesundheits-Endpunkt der Server-API aus, Probleme zuerst, mit naechstem Schritt | nein |
 | `next_steps` | App laden, Ordner pruefen, Server-MCP einbinden (Schnipsel fuer Claude, Codex u. a.) | nein |
 | `disc_guide` | wie DVD, Blu-ray, 4K UHD und HD DVD in Cinevia kommen: Laufwerk, Software, Befehle, Namen, Probleme | nein |
+| `help(question oder topic)` | Antworten aus der gemeinsamen Cinevia-Hilfe: Dateien, Wiedergabe, Ton, Geräte, Profile, unterwegs, Datenschutz, Fehler | nein |
+| `logs(host, user, service)` | letzte Protokollzeilen von Server, Umwandler oder Updater, Tokens und Codes geschwärzt | nein |
+| `maintain(host, user, action)` | neu starten, Port ändern (geht bei Fehlschlag von selbst zurück), vorherige Version, deinstallieren mit oder ohne Daten | nur mit `confirmed=true` |
 
 **Aeltere Fassungen.** Server der Version 1.0 haben eine deutsche Kommandozeile und die API v1; die Werkzeuge
 erkennen das am Rechner und nehmen die alten Namen. Clients von cinevia-setup 1.0 duerfen die frueheren deutschen

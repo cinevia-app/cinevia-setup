@@ -35,7 +35,7 @@ export const CURRENT: ServerNames = {
   webLink: "web-link",
   diagnoseJson: "diagnose --json",
   diagnoseReport: "diagnose --report",
-  tokenCreate: "token create --data /var/lib/cinevia --name AI --permissions read,control,maintain,manage",
+  tokenCreate: "token create --data /var/lib/cinevia --name AI --permissions read,play,control,maintain,manage",
   install: { nonInteractive: "--non-interactive", pairingWait: "--pairing-wait", source: "--source", url: "--url", dryRun: "--dry-run", port: "--port" },
   compose: { file: "compose.example.yml", filmsVariable: "FILMS" },
   api: { base: "/api/v2", health: "/health" },

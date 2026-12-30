@@ -7,16 +7,17 @@ const GERMAN_NOTE = "\n---\n" + tr("de", "confirm.text").split(":")[0] + ":";
 import { DIAGNOSIS, PI5, FakeSsh } from "./fakes.js";
 
 describe("MCP server", () => {
-  it("offers the eight tools, described in English", async () => {
+  it("offers the eleven tools, described in English", async () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual([...TOOL_NAMES]);
-    expect(TOOL_NAMES).toEqual(["explain", "check_machine", "install", "find_servers", "pair_device", "status", "next_steps", "disc_guide"]);
+    expect(TOOL_NAMES).toEqual(["explain", "check_machine", "install", "find_servers", "pair_device", "status", "next_steps", "disc_guide", "help", "logs", "maintain"]);
     for (const t of tools) {
       expect(t.title).toBeTruthy();
       expect(t.description).toBeTruthy();
       expect(Object.keys((t.inputSchema.properties ?? {}) as object)).toContain("language");
     }
+    expect(tools.find((t) => t.name === "maintain")!.annotations?.destructiveHint).toBe(true);
     expect(tools.find((t) => t.name === "install")!.annotations?.destructiveHint).toBe(true);
     expect(tools.find((t) => t.name === "check_machine")!.annotations?.readOnlyHint).toBe(true);
     expect(client.getInstructions()).toMatch(/Never ask for passwords/);
@@ -28,7 +29,7 @@ describe("MCP server", () => {
     const calls: Array<[string, Record<string, unknown>]> = [
       ["explain", {}], ["check_machine", { host: "pi" }], ["install", { host: "pi" }], ["find_servers", { seconds: 1 }],
       ["pair_device", { host: "pi" }], ["status", { host: "pi" }], ["next_steps", { host: "pi" }],
-      ["disc_guide", {}],
+      ["disc_guide", {}], ["help", { question: "How do I name films?" }], ["logs", { host: "pi" }], ["maintain", { host: "pi", action: "restart" }],
     ];
     expect(calls.map(([n]) => n)).toEqual([...TOOL_NAMES]);
     for (const [name, args] of calls) {
