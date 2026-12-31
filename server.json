@@ -2,17 +2,17 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.cinevia-app/cinevia-setup",
   "title": "Cinevia Setup",
-  "description": "Install and set up Cinevia, the home film server: check machine, install, find, pair",
+  "description": "Set up Cinevia, the open media server for Apple TV: check machine, install, find, pair",
   "websiteUrl": "https://github.com/cinevia-app/cinevia-setup",
   "repository": {
     "url": "https://github.com/cinevia-app/cinevia-setup",
     "source": "github"
   },
-  "version": "1.3.0",
+  "version": "1.3.1",
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/cinevia-app/cinevia-setup:1.3.0",
+      "identifier": "ghcr.io/cinevia-app/cinevia-setup:1.3.1",
       "runtimeHint": "docker",
       "transport": {
         "type": "stdio"

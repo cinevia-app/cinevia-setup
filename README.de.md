@@ -10,12 +10,14 @@ spricht per SSH mit dem Rechner, auf dem Cinevia laufen soll, und per Bonjour mi
 
 Der Cinevia-Server bringt selbst einen MCP mit - aber erst, wenn er installiert ist. Fuer alles davor gibt es diesen.
 
+**Neu hier?** [Schnelleinstieg mit deinem KI-Assistenten](https://cinevia-app.github.io/schnelleinstieg/): was der Assistent macht, was du machst, Schritt für Schritt.
+
 ## Einbinden
 
 Am einfachsten mit Docker (Image `ghcr.io/cinevia-app/cinevia-setup`, amd64 und arm64). Claude Code:
 
 ```sh
-claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.3.0
+claude mcp add cinevia-setup -- docker run -i --rm --network host -v ~/.ssh:/home/node/.ssh:ro ghcr.io/cinevia-app/cinevia-setup:1.3.1
 ```
 
 Claude Desktop (`claude_desktop_config.json`), Cursor, VS Code (`mcp.json`) und andere (Pfad zu deinem `.ssh`-Ordner
@@ -27,7 +29,7 @@ ausgeschrieben, `~` wird dort nicht ersetzt):
     "cinevia-setup": {
       "command": "docker",
       "args": ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro",
-               "ghcr.io/cinevia-app/cinevia-setup:1.3.0"]
+               "ghcr.io/cinevia-app/cinevia-setup:1.3.1"]
     }
   }
 }
@@ -38,7 +40,7 @@ Codex (`~/.codex/config.toml`):
 ```toml
 [mcp_servers.cinevia-setup]
 command = "docker"
-args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.3.0"]
+args = ["run", "-i", "--rm", "--network", "host", "-v", "/Users/you/.ssh:/home/node/.ssh:ro", "ghcr.io/cinevia-app/cinevia-setup:1.3.1"]
 ```
 
 `-i` haelt stdin offen (stdio), `-v ~/.ssh:...:ro` gibt deine SSH-Schluessel nur lesend in den Container,
